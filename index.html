@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨卷 · 小说阅读器</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-card: #222222;
+            --bg-card-hover: #2a2a2a;
+            --bg-modal: #1e1e1e;
+            --text-primary: #e8e0d4;
+            --text-secondary: #9a918a;
+            --text-muted: #5a5550;
+            --accent: #c8956c;
+            --accent-hover: #daa882;
+            --accent-glow: rgba(200, 149, 108, 0.15);
+            --border: #2e2e2e;
+            --danger: #c75050;
+            --danger-hover: #d86060;
+            --success: #5aad6a;
+            --reader-bg: #1c1916;
+            --reader-text: #d4c8b8;
+            --reader-font: 'Noto Serif SC', serif;
+            --reader-size: 18px;
+            --reader-line: 1.9;
+            --reader-width: 720px;
+            --sidebar-w: 300px;
+            --header-h: 60px;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --shadow: 0 4px 24px rgba(0,0,0,0.4);
+        }
+        [data-theme="light"] {
+            --bg-primary: #f5f0ea;
+            --bg-secondary: #ebe5dd;
+            --bg-card: #ffffff;
+            --bg-card-hover: #faf7f3;
+            --bg-modal: #ffffff;
+            --text-primary: #2c2420;
+            --text-secondary: #7a7068;
+            --text-muted: #b0a89e;
+            --accent: #a06b3e;
+            --accent-hover: #b87d4e;
+            --accent-glow: rgba(160, 107, 62, 0.1);
+            --border: #ddd5cc;
+            --danger: #c04040;
+            --danger-hover: #d05050;
+            --success: #3d8a4a;
+            --reader-bg: #f9f5f0;
+            --reader-text: #3a302a;
+        }
+        [data-theme="green"] {
+            --bg-primary: #1a2018;
+            --bg-secondary: #222a20;
+            --bg-card: #283026;
+            --bg-card-hover: #303a2e;
+            --bg-modal: #252e22;
+            --text-primary: #c8d4c0;
+            --text-secondary: #8a9880;
+            --text-muted: #5a6850;
+            --accent: #8aba6a;
+            --accent-hover: #9aca7a;
+            --accent-glow: rgba(138, 186, 106, 0.12);
+            --border: #344030;
+            --reader-bg: #1e2618;
+            --reader-text: #c0d0b8;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary); color: var(--text-primary);
+            min-height: 100vh; overflow-x: hidden;
+            transition: background 0.4s, color 0.4s;
+        }
+        ::selection { background: var(--accent); color: #fff; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+        .bg-decoration {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0; overflow: hidden;
+        }
+        .bg-decoration .orb {
+            position: absolute; border-radius: 50%; filter: blur(100px);
+            animation: orbFloat 20s ease-in-out infinite;
+        }
+        .bg-decoration .orb:nth-child(1) {
+            width: 500px; height: 500px; background: var(--accent);
+            top: -200px; right: -100px; opacity: 0.06;
+        }
+        .bg-decoration .orb:nth-child(2) {
+            width: 400px; height: 400px; background: var(--accent);
+            bottom: -150px; left: -100px; opacity: 0.04; animation-delay: -10s;
+        }
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -20px) scale(1.05); }
+            66% { transform: translate(-20px, 15px) scale(0.95); }
+        }
+        .page { display: none; position: relative; z-index: 1; }
+        .page.active { display: block; animation: pageIn 0.4s ease; }
+        @keyframes pageIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .site-header {
+            position: sticky; top: 0; z-index: 100; height: var(--header-h);
+            background: color-mix(in srgb, var(--bg-primary) 85%, transparent);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; padding: 0 24px;
+        }
+        .site-header .logo {
+            display: flex; align-items: center; gap: 10px;
+            font-family: 'Noto Serif SC', serif;
+            font-weight: 900; font-size: 22px; color: var(--accent);
+            cursor: pointer; user-select: none;
+        }
+        .site-header .logo i { font-size: 20px; }
+        .site-header .logo span.sub {
+            font-size: 12px; font-weight: 400; color: var(--text-muted);
+            margin-left: 4px; letter-spacing: 2px;
+        }
+        .header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+        .search-box { position: relative; display: flex; align-items: center; }
+        .search-box input {
+            width: 0; padding: 0; border: none; outline: none;
+            background: var(--bg-card); color: var(--text-primary);
+            border-radius: 20px; font-size: 14px;
+            transition: width 0.3s, padding 0.3s, opacity 0.3s; opacity: 0;
+        }
+        .search-box.expanded input {
+            width: 200px; padding: 8px 16px 8px 36px; opacity: 1;
+            border: 1px solid var(--border);
+        }
+        .search-box .search-icon {
+            position: absolute; left: 10px; z-index: 1;
+            color: var(--text-secondary); cursor: pointer;
+            width: 32px; height: 32px; display: flex; align-items: center;
+            justify-content: center; border-radius: 50%; transition: background 0.2s;
+        }
+        .search-box .search-icon:hover { background: var(--bg-card); }
+        .icon-btn {
+            width: 38px; height: 38px; border: none; border-radius: 50%;
+            background: transparent; color: var(--text-secondary);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 16px; transition: all 0.2s;
+        }
+        .icon-btn:hover { background: var(--bg-card); color: var(--text-primary); }
+        .btn-primary {
+            padding: 8px 20px; border: none; border-radius: 20px;
+            background: var(--accent); color: #fff; font-size: 14px;
+            font-weight: 600; cursor: pointer; display: flex;
+            align-items: center; gap: 6px; transition: all 0.2s; white-space: nowrap;
+        }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(0); }
+        .bookshelf { max-width: 1200px; margin: 0 auto; padding: 32px 24px 80px; }
+        .shelf-header {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            margin-bottom: 28px;
+        }
+        .shelf-header h1 {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 28px; font-weight: 900;
+        }
+        .shelf-header .count { font-size: 14px; color: var(--text-muted); margin-left: 12px; font-weight: 400; }
+        .book-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px;
+        }
+        .book-card {
+            background: var(--bg-card); border-radius: var(--radius);
+            border: 1px solid var(--border); padding: 24px;
+            cursor: pointer; position: relative; overflow: hidden; transition: all 0.25s;
+        }
+        .book-card::before {
+            content: ''; position: absolute; top: 0; left: 0;
+            width: 4px; height: 100%; background: var(--accent);
+            transform: scaleY(0); transform-origin: top; transition: transform 0.3s;
+        }
+        .book-card:hover {
+            background: var(--bg-card-hover); transform: translateY(-3px);
+            box-shadow: var(--shadow);
+            border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+        }
+        .book-card:hover::before { transform: scaleY(1); }
+        .book-card .card-title {
+            font-family: 'Noto Serif SC', serif; font-size: 18px; font-weight: 700;
+            margin-bottom: 12px; line-height: 1.4;
+            display: -webkit-box; -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .book-card .card-meta {
+            display: flex; flex-wrap: wrap; gap: 12px;
+            font-size: 13px; color: var(--text-secondary);
+        }
+        .book-card .card-meta i { margin-right: 4px; color: var(--text-muted); }
+        .book-card .card-progress {
+            margin-top: 14px; height: 3px; background: var(--border);
+            border-radius: 2px; overflow: hidden;
+        }
+        .book-card .card-progress .bar {
+            height: 100%; background: var(--accent);
+            border-radius: 2px; transition: width 0.4s;
+        }
+        .book-card .card-actions {
+            position: absolute; top: 12px; right: 12px;
+            display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s;
+        }
+        .book-card:hover .card-actions { opacity: 1; }
+        .card-actions .icon-btn {
+            width: 30px; height: 30px; font-size: 13px;
+            background: var(--bg-secondary); border: 1px solid var(--border);
+        }
+        .card-actions .icon-btn.delete:hover {
+            background: var(--danger); color: #fff; border-color: var(--danger);
+        }
+        .empty-state { text-align: center; padding: 80px 20px; color: var(--text-muted); }
+        .empty-state i { font-size: 56px; margin-bottom: 20px; display: block; }
+        .empty-state h2 { font-size: 20px; color: var(--text-secondary); margin-bottom: 8px; }
+        .empty-state p { font-size: 14px; margin-bottom: 24px; }
+        .reader-layout { display: flex; height: calc(100vh - var(--header-h)); overflow: hidden; }
+        .reader-sidebar {
+            width: var(--sidebar-w); min-width: var(--sidebar-w);
+            background: var(--bg-secondary); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; transition: transform 0.3s, opacity 0.3s;
+        }
+        .reader-sidebar.hidden {
+            transform: translateX(-100%); opacity: 0;
+            position: absolute; pointer-events: none;
+        }
+        .sidebar-header {
+            padding: 16px 20px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .sidebar-header h3 { font-family: 'Noto Serif SC', serif; font-size: 15px; font-weight: 700; }
+        .sidebar-search { padding: 10px 16px; }
+        .sidebar-search input {
+            width: 100%; padding: 7px 12px; border: 1px solid var(--border);
+            border-radius: var(--radius-sm); background: var(--bg-card);
+            color: var(--text-primary); font-size: 13px; outline: none; transition: border-color 0.2s;
+        }
+        .sidebar-search input:focus { border-color: var(--accent); }
+        .chapter-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+        .chapter-item {
+            padding: 10px 20px; font-size: 13px; cursor: pointer;
+            color: var(--text-secondary); transition: all 0.15s;
+            border-left: 3px solid transparent;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .chapter-item:hover { background: var(--bg-card); color: var(--text-primary); }
+        .chapter-item.active {
+            color: var(--accent); background: var(--accent-glow);
+            border-left-color: var(--accent); font-weight: 600;
+        }
+        .reader-main { flex: 1; overflow-y: auto; position: relative; }
+        .reader-content {
+            max-width: var(--reader-width); margin: 0 auto;
+            padding: 40px 32px 100px; font-family: var(--reader-font);
+            font-size: var(--reader-size); line-height: var(--reader-line);
+            color: var(--reader-text); background: var(--reader-bg);
+            min-height: 100%; transition: background 0.4s, color 0.4s;
+        }
+        .reader-content .chapter-title {
+            font-size: 1.5em; font-weight: 700; margin-bottom: 2em;
+            text-align: center; color: var(--text-primary);
+            padding-bottom: 0.6em; border-bottom: 1px solid var(--border);
+        }
+        .reader-content .chapter-body p { text-indent: 2em; margin-bottom: 0.6em; }
+        .reader-nav-bar {
+            position: absolute; left: 0; right: 0; z-index: 10;
+            padding: 12px 24px; display: flex; align-items: center; justify-content: space-between;
+            background: linear-gradient(var(--reader-bg), transparent);
+            transition: opacity 0.3s;
+        }
+        .reader-nav-bar.bottom {
+            bottom: 0; top: auto;
+            background: linear-gradient(transparent, var(--reader-bg));
+        }
+        .reader-nav-bar .nav-btn {
+            padding: 8px 20px; border: 1px solid var(--border);
+            border-radius: 20px; background: var(--bg-card);
+            color: var(--text-primary); font-size: 13px;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .reader-nav-bar .nav-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+        .reader-nav-bar .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+        .reader-nav-bar .chapter-indicator { font-size: 13px; color: var(--text-muted); }
+        .click-zone {
+            position: absolute; top: 50px; bottom: 50px; cursor: pointer; z-index: 5;
+        }
+        .click-zone.left { left: 0; width: 35%; }
+        .click-zone.right { right: 0; width: 35%; }
+        .click-zone:hover { background: rgba(255,255,255,0.02); }
+        .click-zone:active { background: rgba(255,255,255,0.05); }
+        .settings-panel {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+            background: var(--bg-modal); border-top: 1px solid var(--border);
+            border-radius: 16px 16px 0 0; padding: 24px 32px 32px;
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 -8px 40px rgba(0,0,0,0.3);
+        }
+        .settings-panel.show { transform: translateY(0); }
+        .settings-overlay {
+            position: fixed; inset: 0; z-index: 199;
+            background: rgba(0,0,0,0.4); opacity: 0;
+            pointer-events: none; transition: opacity 0.3s;
+        }
+        .settings-overlay.show { opacity: 1; pointer-events: auto; }
+        .settings-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+        .settings-row:last-child { margin-bottom: 0; }
+        .settings-label { font-size: 13px; color: var(--text-secondary); min-width: 60px; flex-shrink: 0; }
+        .settings-controls { display: flex; align-items: center; gap: 8px; flex: 1; }
+        .size-btn {
+            width: 36px; height: 36px; border: 1px solid var(--border);
+            border-radius: 50%; background: var(--bg-card);
+            color: var(--text-primary); font-size: 16px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .size-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .theme-btn {
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 2px solid transparent; cursor: pointer;
+            transition: all 0.2s; position: relative;
+        }
+        .theme-btn.active { border-color: var(--accent); transform: scale(1.1); }
+        .theme-btn.dark-theme { background: #1c1916; }
+        .theme-btn.light-theme { background: #f9f5f0; }
+        .theme-btn.green-theme { background: #1e2618; }
+        .font-select {
+            padding: 6px 12px; border: 1px solid var(--border);
+            border-radius: var(--radius-sm); background: var(--bg-card);
+            color: var(--text-primary); font-size: 13px; outline: none;
+        }
+        .width-slider {
+            flex: 1; -webkit-appearance: none; appearance: none;
+            height: 4px; border-radius: 2px; background: var(--border); outline: none;
+        }
+        .width-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 18px; height: 18px;
+            border-radius: 50%; background: var(--accent);
+            cursor: pointer; border: 2px solid var(--bg-primary);
+        }
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 300;
+            background: rgba(0,0,0,0.6); display: flex;
+            align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal {
+            background: var(--bg-modal); border-radius: 16px;
+            border: 1px solid var(--border);
+            width: 90%; max-width: 480px; padding: 32px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            transform: translateY(20px) scale(0.96);
+            transition: transform 0.3s;
+        }
+        .modal-overlay.show .modal { transform: translateY(0) scale(1); }
+        .modal h2 { font-family: 'Noto Serif SC', serif; font-size: 20px; margin-bottom: 20px; }
+        .upload-zone {
+            border: 2px dashed var(--border); border-radius: var(--radius);
+            padding: 48px 24px; text-align: center; cursor: pointer;
+            transition: all 0.25s; position: relative;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent); background: var(--accent-glow);
+        }
+        .upload-zone i {
+            font-size: 40px; color: var(--text-muted);
+            margin-bottom: 12px; display: block; transition: color 0.25s;
+        }
+        .upload-zone:hover i { color: var(--accent); }
+        .upload-zone p { color: var(--text-secondary); font-size: 14px; }
+        .upload-zone .hint { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+        .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .upload-progress { margin-top: 16px; display: none; }
+        .upload-progress.show { display: block; }
+        .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+        .progress-bar .fill {
+            height: 100%; background: var(--accent);
+            border-radius: 2px; width: 0%; transition: width 0.3s;
+        }
+        .progress-text { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+        .btn-ghost {
+            padding: 8px 20px; border: 1px solid var(--border);
+            border-radius: 20px; background: transparent;
+            color: var(--text-secondary); font-size: 14px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-ghost:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+        .toast-container {
+            position: fixed; top: 80px; right: 24px;
+            z-index: 500; display: flex; flex-direction: column; gap: 8px;
+        }
+        .toast {
+            padding: 12px 20px; border-radius: var(--radius);
+            background: var(--bg-card); border: 1px solid var(--border);
+            color: var(--text-primary); font-size: 14px;
+            box-shadow: var(--shadow);
+            display: flex; align-items: center; gap: 10px;
+            animation: toastIn 0.3s ease; max-width: 360px;
+        }
+        .toast.success i { color: var(--success); }
+        .toast.error i { color: var(--danger); }
+        .toast.info i { color: var(--accent); }
+        .toast.out { animation: toastOut 0.3s ease forwards; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { to { opacity: 0; transform: translateX(40px); } }
+        .confirm-modal .modal { max-width: 380px; text-align: center; }
+        .confirm-modal .warn-icon {
+            width: 56px; height: 56px; border-radius: 50%;
+            background: color-mix(in srgb, var(--danger) 15%, transparent);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 16px; font-size: 24px; color: var(--danger);
+        }
+        .confirm-modal p { color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; }
+        .btn-danger {
+            padding: 8px 24px; border: none; border-radius: 20px;
+            background: var(--danger); color: #fff; font-size: 14px;
+            font-weight: 600; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-danger:hover { background: var(--danger-hover); }
+        .loading-spinner {
+            display: inline-block; width: 20px; height: 20px;
+            border: 2px solid var(--border); border-top-color: var(--accent);
+            border-radius: 50%; animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 768px) {
+            .site-header { padding: 0 16px; }
+            .bookshelf { padding: 20px 16px 80px; }
+            .book-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+            .book-card { padding: 18px; }
+            .reader-sidebar {
+                position: fixed; left: 0; top: var(--header-h);
+                bottom: 0; z-index: 50; box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+            }
+            .reader-sidebar.hidden { transform: translateX(-100%); }
+            .reader-content { padding: 30px 20px 100px; }
+            .search-box.expanded input { width: 150px; }
+            .shelf-header h1 { font-size: 22px; }
+            .modal { padding: 24px; }
+        }
+        @media (max-width: 480px) {
+            .book-grid { grid-template-columns: 1fr; }
+            .header-right .btn-primary span { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-decoration">
+        <div class="orb"></div>
+        <div class="orb"></div>
+    </div>
+    <header class="site-header">
+        <div class="logo" onclick="showBookshelf()">
+            <i class="fas fa-book-open"></i>
+            墨卷
+            <span class="sub">NOVEL READER</span>
+        </div>
+        <div class="header-right">
+            <div class="search-box" id="searchBox">
+                <span class="search-icon" onclick="toggleSearch()">
+                    <i class="fas fa-search"></i>
+                </span>
+                <input type="text" id="searchInput" placeholder="搜索书名..."
+                       oninput="handleSearch(this.value)" onblur="closeSearch()">
+            </div>
+            <button class="icon-btn" onclick="toggleTheme()" title="切换主题" aria-label="切换主题">
+                <i class="fas fa-palette"></i>
+            </button>
+            <button class="btn-primary" onclick="openUploadModal()">
+                <i class="fas fa-plus"></i>
+                <span>上传小说</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="page active" id="bookshelfPage">
+        <div class="bookshelf">
+            <div class="shelf-header">
+                <h1>我的书架 <span class="count" id="bookCount"></span></h1>
+            </div>
+            <div class="book-grid" id="bookGrid"></div>
+            <div class="empty-state" id="emptyState" style="display:none;">
+                <i class="fas fa-book"></i>
+                <h2>书架空空如也</h2>
+                <p>上传你的第一本小说，开始阅读之旅</p>
+                <button class="btn-primary" onclick="openUploadModal()">
+                    <i class="fas fa-upload"></i> 上传小说
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div class="page" id="readerPage">
+        <div class="reader-layout">
+            <aside class="reader-sidebar" id="readerSidebar">
+                <div class="sidebar-header">
+                    <h3 id="sidebarTitle">目录</h3>
+                    <button class="icon-btn" onclick="toggleSidebar()" aria-label="关闭目录">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="sidebar-search">
+                    <input type="text" placeholder="搜索章节..." id="chapterSearchInput"
+                           oninput="filterChapters(this.value)">
+                </div>
+                <div class="chapter-list" id="chapterList"></div>
+            </aside>
+            <div class="reader-main" id="readerMain">
+                <div class="reader-nav-bar top">
+                    <button class="nav-btn" onclick="showBookshelf()">
+                        <i class="fas fa-arrow-left"></i> 返回书架
+                    </button>
+                    <span class="chapter-indicator" id="chapterIndicator"></span>
+                    <button class="nav-btn" onclick="toggleSidebar()">
+                        <i class="fas fa-list"></i> 目录
+                    </button>
+                </div>
+                <div class="click-zone left" onclick="prevChapter()"></div>
+                <div class="click-zone right" onclick="nextChapter()"></div>
+                <div class="reader-content" id="readerContent">
+                    <div class="chapter-title" id="chapterTitle"></div>
+                    <div class="chapter-body" id="chapterBody"></div>
+                </div>
+                <div class="reader-nav-bar bottom">
+                    <button class="nav-btn" id="prevBtn" onclick="prevChapter()">
+                        <i class="fas fa-chevron-left"></i> 上一章
+                    </button>
+                    <button class="nav-btn" onclick="toggleSettings()">
+                        <i class="fas fa-cog"></i> 设置
+                    </button>
+                    <button class="nav-btn" id="nextBtn" onclick="nextChapter()">
+                        下一章 <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-overlay" id="settingsOverlay" onclick="toggleSettings()"></div>
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-row">
+            <span class="settings-label">字号</span>
+            <div class="settings-controls">
+                <button class="size-btn" onclick="changeFontSize(-1)"><i class="fas fa-minus"></i></button>
+                <span id="fontSizeDisplay" style="min-width:40px;text-align:center;font-size:14px;">18px</span>
+                <button class="size-btn" onclick="changeFontSize(1)"><i class="fas fa-plus"></i></button>
+            </div>
+        </div>
+        <div class="settings-row">
+            <span class="settings-label">行距</span>
+            <div class="settings-controls">
+                <button class="size-btn" onclick="changeLineHeight(-0.1)"><i class="fas fa-minus"></i></button>
+                <span id="lineHeightDisplay" style="min-width:40px;text-align:center;font-size:14px;">1.9</span>
+                <button class="size-btn" onclick="changeLineHeight(0.1)"><i class="fas fa-plus"></i></button>
+            </div>
+        </div>
+        <div class="settings-row">
+            <span class="settings-label">宽度</span>
+            <div class="settings-controls">
+                <input type="range" class="width-slider" id="widthSlider"
+                       min="500" max="1000" value="720" oninput="changeWidth(this.value)">
+                <span id="widthDisplay" style="min-width:50px;text-align:right;font-size:13px;color:var(--text-muted);">720px</span>
+            </div>
+        </div>
+        <div class="settings-row">
+            <span class="settings-label">字体</span>
+            <div class="settings-controls">
+                <select class="font-select" id="fontSelect" onchange="changeFont(this.value)">
+                    <option value="'Noto Serif SC', serif">思源宋体</option>
+                    <option value="serif">系统宋体</option>
+                    <option value="sans-serif">系统黑体</option>
+                    <option value="'KaiTi', 'STKaiti', serif">楷体</option>
+                    <option value="'FangSong', 'STFangsong', serif">仿宋</option>
+                </select>
+            </div>
+        </div>
+        <div class="settings-row">
+            <span class="settings-label">主题</span>
+            <div class="settings-controls">
+                <button class="theme-btn dark-theme active" data-theme="dark"
+                        onclick="setTheme('dark')" title="暗夜" aria-label="暗夜主题"></button>
+                <button class="theme-btn light-theme" data-theme="light"
+                        onclick="setTheme('light')" title="日间" aria-label="日间主题"></button>
+                <button class="theme-btn green-theme" data-theme="green"
+                        onclick="setTheme('green')" title="护眼" aria-label="护眼主题"></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="uploadModal">
+        <div class="modal">
+            <h2>上传小说</h2>
+            <div class="upload-zone" id="uploadZone">
+                <input type="file" id="fileInput" accept=".txt,.utf8,.text"
+                       onchange="handleFileSelect(this.files)">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>点击或拖拽文件到此处</p>
+                <p class="hint">支持 .txt 格式，单文件最大 100MB</p>
+            </div>
+            <div class="upload-progress" id="uploadProgress">
+                <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+                <p class="progress-text" id="progressText">正在上传...</p>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-ghost" onclick="closeUploadModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay confirm-modal" id="deleteModal">
+        <div class="modal">
+            <div class="warn-icon"><i class="fas fa-trash-alt"></i></div>
+            <h2>确认删除</h2>
+            <p id="deleteMsg">确定要删除这本书吗？此操作不可撤销。</p>
+            <div class="modal-actions" style="justify-content:center;">
+                <button class="btn-ghost" onclick="closeDeleteModal()">取消</button>
+                <button class="btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+    var state = {
+        books: [],
+        currentBook: null,
+        currentChapter: 0,
+        deleteTargetId: null,
+        settings: { fontSize: 18, lineHeight: 1.9, width: 720, font: "'Noto Serif SC', serif", theme: 'dark' }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadSettings();
+        loadBookshelf();
+        setupDragDrop();
+        setupKeyboard();
+    });
+
+    function loadSettings() {
+        try {
+            var saved = JSON.parse(localStorage.getItem('reader_settings'));
+            if (saved) Object.assign(state.settings, saved);
+        } catch(e) {}
+        applySettings();
+    }
+    function saveSettings() {
+        localStorage.setItem('reader_settings', JSON.stringify(state.settings));
+    }
+    function applySettings() {
+        var s = state.settings;
+        document.documentElement.style.setProperty('--reader-size', s.fontSize + 'px');
+        document.documentElement.style.setProperty('--reader-line', s.lineHeight);
+        document.documentElement.style.setProperty('--reader-width', s.width + 'px');
+        document.documentElement.style.setProperty('--reader-font', s.font);
+        document.getElementById('fontSizeDisplay').textContent = s.fontSize + 'px';
+        document.getElementById('lineHeightDisplay').textContent = s.lineHeight.toFixed(1);
+        document.getElementById('widthSlider').value = s.width;
+        document.getElementById('widthDisplay').textContent = s.width + 'px';
+        document.getElementById('fontSelect').value = s.font;
+        document.querySelectorAll('.theme-btn').forEach(function(btn) {
+            btn.classList.toggle('active', btn.dataset.theme === s.theme);
+        });
+        setTheme(s.theme, false);
+    }
+
+    function showToast(message, type) {
+        type = type || 'info';
+        var container = document.getElementById('toastContainer');
+        var icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+        var toast = document.createElement('div');
+        toast.className = 'toast ' + type;
+        toast.innerHTML = '<i class="fas ' + icons[type] + '"></i><span>' + message + '</span>';
+        container.appendChild(toast);
+        setTimeout(function() {
+            toast.classList.add('out');
+            setTimeout(function() { toast.remove(); }, 300);
+        }, 3000);
+    }
+
+    async function loadBookshelf() {
+        try {
+            var res = await fetch('/api/books');
+            if (!res.ok) throw new Error('加载失败');
+            state.books = await res.json();
+            renderBookshelf();
+        } catch(err) {
+            showToast('加载书架失败: ' + err.message, 'error');
+            state.books = [];
+            renderBookshelf();
+        }
+    }
+
+    function renderBookshelf() {
+        var grid = document.getElementById('bookGrid');
+        var empty = document.getElementById('emptyState');
+        var count = document.getElementById('bookCount');
+        count.textContent = state.books.length > 0 ? '(' + state.books.length + '本)' : '';
+        if (state.books.length === 0) {
+            grid.innerHTML = '';
+            empty.style.display = 'block';
+            return;
+        }
+        empty.style.display = 'none';
+        grid.innerHTML = state.books.map(function(book) {
+            var progress = book.chapterCount > 0 ? Math.round(((book.lastReadChapter || 0) + 1) / book.chapterCount * 100) : 0;
+            var timeStr = book.lastReadTime ? formatTime(book.lastReadTime) : formatTime(book.uploadTime);
+            return '<div class="book-card" onclick="openBook(\'' + book.id + '\')">' +
+                '<div class="card-actions"><button class="icon-btn delete" onclick="event.stopPropagation();openDeleteModal(\'' + book.id + '\',\'' + escapeHtml(book.title).replace(/'/g, "\\'") + '\')" title="删除"><i class="fas fa-trash-alt"></i></button></div>' +
+                '<div class="card-title">' + escapeHtml(book.title) + '</div>' +
+                '<div class="card-meta"><span><i class="fas fa-file-word"></i>' + book.chapterCount + ' 章</span><span><i class="fas fa-text-width"></i>' + (book.totalChars > 10000 ? (book.totalChars / 10000).toFixed(1) + '万' : book.totalChars) + ' 字</span><span><i class="fas fa-hdd"></i>' + book.fileSizeDisplay + '</span></div>' +
+                '<div class="card-meta" style="margin-top:6px;"><span><i class="fas fa-clock"></i>' + timeStr + '</span></div>' +
+                '<div class="card-progress"><div class="bar" style="width:' + progress + '%"></div></div></div>';
+        }).join('');
+    }
+
+    async function openBook(bookId) {
+        try {
+            var res = await fetch('/api/books/' + bookId);
+            if (!res.ok) throw new Error('书籍不存在');
+            state.currentBook = await res.json();
+            state.currentChapter = state.currentBook.lastReadChapter || 0;
+            showReaderPage();
+            renderChapterList();
+            await loadChapter(state.currentChapter);
+        } catch(err) {
+            showToast('打开书籍失败: ' + err.message, 'error');
+        }
+    }
+
+    var searchTimer = null;
+    function handleSearch(keyword) {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async function() {
+            keyword = keyword.trim();
+            if (!keyword) { loadBookshelf(); return; }
+            try {
+                var res = await fetch('/api/search?q=' + encodeURIComponent(keyword));
+                var results = await res.json();
+                state.books = results;
+                renderBookshelf();
+            } catch(e) {}
+        }, 300);
+    }
+
+    function showReaderPage() {
+        document.getElementById('bookshelfPage').classList.remove('active');
+        document.getElementById('readerPage').classList.add('active');
+        document.getElementById('sidebarTitle').textContent = state.currentBook.title;
+        if (window.innerWidth <= 768) {
+            document.getElementById('readerSidebar').classList.add('hidden');
+        }
+    }
+    function showBookshelf() {
+        document.getElementById('readerPage').classList.remove('active');
+        document.getElementById('bookshelfPage').classList.add('active');
+        state.currentBook = null;
+        loadBookshelf();
+    }
+
+    function renderChapterList(filter) {
+        var list = document.getElementById('chapterList');
+        if (!state.currentBook) return;
+        var chapters = state.currentBook.chapters;
+        var keyword = (filter || '').trim().toLowerCase();
+        var filtered = keyword ? chapters.filter(function(c) { return c.title.toLowerCase().includes(keyword); }) : chapters;
+        list.innerHTML = filtered.map(function(ch) {
+            var origIdx = chapters.indexOf(ch);
+            return '<div class="chapter-item ' + (origIdx === state.currentChapter ? 'active' : '') + '" onclick="jumpToChapter(' + origIdx + ')" title="' + escapeHtml(ch.title) + '">' + escapeHtml(ch.title) + '</div>';
+        }).join('');
+        if (filtered.length === 0) {
+            list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">无匹配章节</div>';
+        }
+    }
+    function filterChapters(keyword) { renderChapterList(keyword); }
+
+    async function loadChapter(index) {
+        if (!state.currentBook) return;
+        if (index < 0 || index >= state.currentBook.chapters.length) return;
+        state.currentChapter = index;
+        var title = document.getElementById('chapterTitle');
+        var body = document.getElementById('chapterBody');
+        title.textContent = state.currentBook.chapters[index].title;
+        body.innerHTML = '<p style="text-align:center;padding:40px;"><span class="loading-spinner"></span></p>';
+        try {
+            var res = await fetch('/api/books/' + state.currentBook.id + '/chapters/' + index);
+            if (!res.ok) throw new Error('加载失败');
+            var data = await res.json();
+            title.textContent = data.title;
+            body.innerHTML = formatContent(data.content);
+            document.getElementById('prevBtn').disabled = data.prevIndex === null;
+            document.getElementById('nextBtn').disabled = data.nextIndex === null;
+            document.getElementById('chapterIndicator').textContent = (index + 1) + ' / ' + data.totalChapters;
+            renderChapterList(document.getElementById('chapterSearchInput').value);
+            document.getElementById('readerMain').scrollTop = 0;
+        } catch(err) {
+            body.innerHTML = '<p style="text-align:center;color:var(--danger);">加载失败: ' + err.message + '</p>';
+        }
+    }
+
+    function formatContent(text) {
+        if (!text) return '<p>（本章内容为空）</p>';
+        var paragraphs = text.split(/\n\s*\n|\r\n\s*\r\n/);
+        return paragraphs.map(function(p) {
+            var clean = p.replace(/\n/g, '').trim();
+            return clean ? '<p>' + escapeHtml(clean) + '</p>' : '';
+        }).filter(function(p) { return p; }).join('');
+    }
+
+    function prevChapter() { if (state.currentChapter > 0) loadChapter(state.currentChapter - 1); }
+    function nextChapter() {
+        if (state.currentBook && state.currentChapter < state.currentBook.chapters.length - 1) {
+            loadChapter(state.currentChapter + 1);
+        } else { showToast('已经是最后一章了', 'info'); }
+    }
+    function jumpToChapter(index) {
+        loadChapter(index);
+        if (window.innerWidth <= 768) document.getElementById('readerSidebar').classList.add('hidden');
+    }
+    function toggleSidebar() { document.getElementById('readerSidebar').classList.toggle('hidden'); }
+
+    function toggleSettings() {
+        document.getElementById('settingsPanel').classList.toggle('show');
+        document.getElementById('settingsOverlay').classList.toggle('show');
+    }
+    function changeFontSize(d) {
+        state.settings.fontSize = Math.max(12, Math.min(32, state.settings.fontSize + d));
+        document.documentElement.style.setProperty('--reader-size', state.settings.fontSize + 'px');
+        document.getElementById('fontSizeDisplay').textContent = state.settings.fontSize + 'px';
+        saveSettings();
+    }
+    function changeLineHeight(d) {
+        state.settings.lineHeight = Math.max(1.2, Math.min(3.0, +(state.settings.lineHeight + d).toFixed(1)));
+        document.documentElement.style.setProperty('--reader-line', state.settings.lineHeight);
+        document.getElementById('lineHeightDisplay').textContent = state.settings.lineHeight.toFixed(1);
+        saveSettings();
+    }
+    function changeWidth(val) {
+        state.settings.width = parseInt(val);
+        document.documentElement.style.setProperty('--reader-width', val + 'px');
+        document.getElementById('widthDisplay').textContent = val + 'px';
+        saveSettings();
+    }
+    function changeFont(val) {
+        state.settings.font = val;
+        document.documentElement.style.setProperty('--reader-font', val);
+        saveSettings();
+    }
+    function setTheme(theme, doSave) {
+        if (doSave === undefined) doSave = true;
+        state.settings.theme = theme;
+        if (theme === 'dark') document.documentElement.removeAttribute('data-theme');
+        else document.documentElement.setAttribute('data-theme', theme);
+        document.querySelectorAll('.theme-btn').forEach(function(btn) {
+            btn.classList.toggle('active', btn.dataset.theme === theme);
+        });
+        if (doSave) saveSettings();
+    }
+    function toggleTheme() {
+        var themes = ['dark', 'light', 'green'];
+        var idx = themes.indexOf(state.settings.theme);
+        setTheme(themes[(idx + 1) % themes.length]);
+    }
+
+    function openUploadModal() {
+        document.getElementById('uploadModal').classList.add('show');
+        document.getElementById('fileInput').value = '';
+        document.getElementById('uploadProgress').classList.remove('show');
+    }
+    function closeUploadModal() { document.getElementById('uploadModal').classList.remove('show'); }
+
+    function setupDragDrop() {
+        var zone = document.getElementById('uploadZone');
+        zone.addEventListener('dragover', function(e) { e.preventDefault(); zone.classList.add('dragover'); });
+        zone.addEventListener('dragleave', function() { zone.classList.remove('dragover'); });
+        zone.addEventListener('drop', function(e) {
+            e.preventDefault(); zone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files);
+        });
+    }
+
+    function handleFileSelect(files) {
+        if (!files || !files.length) return;
+        var file = files[0];
+        var ext = file.name.split('.').pop().toLowerCase();
+        if (['txt', 'utf8', 'text'].indexOf(ext) < 0) { showToast('仅支持 .txt 格式的文件', 'error'); return; }
+        if (file.size > 100 * 1024 * 1024) { showToast('文件大小不能超过 100MB', 'error'); return; }
+        uploadFile(file);
+    }
+
+    function uploadFile(file) {
+        var progress = document.getElementById('uploadProgress');
+        var fill = document.getElementById('progressFill');
+        var text = document.getElementById('progressText');
+        progress.classList.add('show');
+        fill.style.width = '0%';
+        text.textContent = '正在上传...';
+        var formData = new FormData();
+        formData.append('file', file);
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/books');
+        xhr.upload.onprogress = function(e) {
+            if (e.lengthComputable) {
+                var pct = Math.round(e.loaded / e.total * 100);
+                fill.style.width = pct + '%';
+                text.textContent = '正在上传... ' + pct + '%';
+            }
+        };
+        xhr.onload = function() {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                var data = JSON.parse(xhr.responseText);
+                fill.style.width = '100%';
+                text.textContent = '上传成功！';
+                showToast('《' + data.book.title + '》上传成功，共 ' + data.book.chapterCount + ' 章', 'success');
+                setTimeout(function() { closeUploadModal(); loadBookshelf(); }, 600);
+            } else {
+                var msg = '上传失败';
+                try { msg = JSON.parse(xhr.responseText).error; } catch(e) {}
+                showToast(msg, 'error');
+                progress.classList.remove('show');
+            }
+        };
+        xhr.onerror = function() { showToast('网络错误，上传失败', 'error'); progress.classList.remove('show'); };
+        xhr.send(formData);
+    }
+
+    function openDeleteModal(bookId, bookTitle) {
+        state.deleteTargetId = bookId;
+        document.getElementById('deleteMsg').textContent = '确定要删除《' + bookTitle + '》吗？文件将从服务器上永久删除。';
+        document.getElementById('deleteModal').classList.add('show');
+    }
+    function closeDeleteModal() { document.getElementById('deleteModal').classList.remove('show'); state.deleteTargetId = null; }
+    async function confirmDelete() {
+        if (!state.deleteTargetId) return;
+        var id = state.deleteTargetId;
+        closeDeleteModal();
+        try {
+            var res = await fetch('/api/books/' + id, { method: 'DELETE' });
+            if (!res.ok) throw new Error('删除失败');
+            showToast('删除成功', 'success');
+            loadBookshelf();
+        } catch(err) { showToast('删除失败: ' + err.message, 'error'); }
+    }
+
+    function toggleSearch() {
+        var box = document.getElementById('searchBox');
+        box.classList.toggle('expanded');
+        if (box.classList.contains('expanded')) document.getElementById('searchInput').focus();
+    }
+    function closeSearch() {
+        setTimeout(function() {
+            if (!document.getElementById('searchInput').value)
+                document.getElementById('searchBox').classList.remove('expanded');
+        }, 200);
+    }
+
+    function setupKeyboard() {
+        document.addEventListener('keydown', function(e) {
+            if (!document.getElementById('readerPage').classList.contains('active')) return;
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+            switch(e.key) {
+                case 'ArrowLeft': case 'PageUp': e.preventDefault(); prevChapter(); break;
+                case 'ArrowRight': case 'PageDown': e.preventDefault(); nextChapter(); break;
+                case 'Escape':
+                    if (document.getElementById('settingsPanel').classList.contains('show')) toggleSettings();
+                    else if (!document.getElementById('readerSidebar').classList.contains('hidden')) toggleSidebar();
+                    break;
+                case 's': if (!e.ctrlKey && !e.metaKey) toggleSettings(); break;
+                case 'l': if (!e.ctrlKey && !e.metaKey) toggleSidebar(); break;
+            }
+        });
+    }
+
+    function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+    function formatTime(isoStr) {
+        try {
+            var d = new Date(isoStr);
+            var now = new Date();
+            var diff = now - d;
+            if (diff < 60000) return '刚刚';
+            if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+            if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+            if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
+            return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+        } catch(e) { return ''; }
+    }
+    </script>
+</body>
+</html>
